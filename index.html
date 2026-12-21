@@ -198,31 +198,35 @@
       </div>
     </div>
 
-    <!-- Live Video Viewfinder -->
+    <!-- Live Video Viewfinder (object-contain so guide matches 100% of captured pixels) -->
     <div class="flex-1 relative overflow-hidden bg-black flex items-center justify-center" id="cameraViewport">
-      <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+      <div id="cameraFrameBox" class="relative overflow-hidden bg-black flex items-center justify-center w-full h-full">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-contain"></video>
 
-      <!-- Guide Corners -->
-      <div class="pointer-events-none absolute inset-5 sm:inset-10">
-        <div class="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-blue-400/90 rounded-tl-lg"></div>
-        <div class="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-blue-400/90 rounded-tr-lg"></div>
-        <div class="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-blue-400/90 rounded-bl-lg"></div>
-        <div class="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-blue-400/90 rounded-br-lg"></div>
-      </div>
-
-      <!-- Book Spread Center Spine Guide (visible in book_spread mode) -->
-      <div id="bookSpineOverlay" class="pointer-events-none absolute inset-0 z-10">
-        <div id="bookSpineLine" class="absolute top-5 bottom-14 w-0.5 border-l-2 border-dashed border-amber-400/90" style="left: 50%">
-          <span class="absolute top-2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-500/90 text-slate-950 text-[10px] font-bold whitespace-nowrap shadow">Gáy sách</span>
+        <!-- Guide Corners strictly aligned to captured video frame -->
+        <div class="pointer-events-none absolute inset-2">
+          <div class="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-blue-400/90 rounded-tl-md"></div>
+          <div class="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-blue-400/90 rounded-tr-md"></div>
+          <div class="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-blue-400/90 rounded-bl-md"></div>
+          <div class="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-blue-400/90 rounded-br-md"></div>
         </div>
-        <span class="absolute left-6 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/50 text-[11px] font-medium text-white/80">Trang trái</span>
-        <span class="absolute right-6 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/50 text-[11px] font-medium text-white/80">Trang phải</span>
+
+        <!-- Book Spread Spine Guide (matches exact split line!) -->
+        <div id="bookSpineOverlay" class="pointer-events-none absolute inset-0 z-10">
+          <div id="bookSpineLine" class="absolute top-0 bottom-0 w-0.5 border-l-2 border-dashed border-amber-400/95" style="left: 50%">
+            <span id="bookSpineTag" class="absolute top-3 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold whitespace-nowrap shadow">Gáy sách</span>
+          </div>
+          <span id="bookHalfLabel1" class="absolute left-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90">Trang 1</span>
+          <span id="bookHalfLabel2" class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90">Trang 2</span>
+        </div>
       </div>
 
-      <!-- Spine Position Slider (interactive in book_spread mode) -->
-      <div id="spineSliderWrap" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-black/70 border border-white/15 rounded-full px-3 py-1">
-        <span class="text-[10px] text-amber-300 font-medium whitespace-nowrap">Vị trí gáy</span>
-        <input id="spineRatioInput" type="range" min="38" max="62" value="50" class="w-28 accent-amber-400 h-1.5" />
+      <!-- Spine Orientation & Position Controls (interactive in book_spread mode) -->
+      <div id="spineSliderWrap" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-slate-950/85 border border-white/15 rounded-full px-3 py-1.5 shadow-lg">
+        <button id="toggleSplitAxisBtn" type="button" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-semibold text-amber-300 whitespace-nowrap">
+          Trên / Dưới
+        </button>
+        <input id="spineRatioInput" type="range" min="38" max="62" value="50" class="w-24 accent-amber-400 h-1.5" />
       </div>
 
       <!-- Shutter Flash Overlay -->
@@ -428,6 +432,7 @@
       quality: "book",
       defaultFilter: "doc",
       captureMode: "book_spread", // "book_spread" | "single"
+      splitAxis: "auto",          // "auto" | "horizontal" (Trên/Dưới) | "vertical" (Trái|Phải)
       spineRatio: 0.5,
       autoCropOnCapture: false,
       cleanMargin: true
@@ -499,8 +504,14 @@
     const nativeCamFallbackBtn = document.getElementById("nativeCamFallbackBtn");
     const camModeBookBtn = document.getElementById("camModeBookBtn");
     const camModeSingleBtn = document.getElementById("camModeSingleBtn");
+    const cameraViewport = document.getElementById("cameraViewport");
+    const cameraFrameBox = document.getElementById("cameraFrameBox");
     const bookSpineOverlay = document.getElementById("bookSpineOverlay");
     const bookSpineLine = document.getElementById("bookSpineLine");
+    const bookSpineTag = document.getElementById("bookSpineTag");
+    const bookHalfLabel1 = document.getElementById("bookHalfLabel1");
+    const bookHalfLabel2 = document.getElementById("bookHalfLabel2");
+    const toggleSplitAxisBtn = document.getElementById("toggleSplitAxisBtn");
     const spineSliderWrap = document.getElementById("spineSliderWrap");
     const spineRatioInput = document.getElementById("spineRatioInput");
     const camLastThumb = document.getElementById("camLastThumb");
@@ -619,6 +630,7 @@
           if (parsed.quality && QUALITY_PRESETS[parsed.quality]) settings.quality = parsed.quality;
           if (["original", "doc", "bw"].includes(parsed.defaultFilter)) settings.defaultFilter = parsed.defaultFilter;
           if (["book_spread", "single"].includes(parsed.captureMode)) settings.captureMode = parsed.captureMode;
+          if (["auto", "horizontal", "vertical"].includes(parsed.splitAxis)) settings.splitAxis = parsed.splitAxis;
           if (typeof parsed.spineRatio === "number") settings.spineRatio = Math.max(0.38, Math.min(0.62, parsed.spineRatio));
           if (typeof parsed.autoCropOnCapture === "boolean") settings.autoCropOnCapture = parsed.autoCropOnCapture;
           if (typeof parsed.cleanMargin === "boolean") settings.cleanMargin = parsed.cleanMargin;
@@ -921,15 +933,68 @@
     }
 
     // =========================================================================
-    // TỰ ĐỘNG NHẬN DIỆN 4 GÓC & NẮN PHẲNG TRANG SÁCH CONG (6 ĐIỂM BÉZIER)
+    // TỰ ĐỘNG NHẬN DIỆN 4 GÓC (SOBEL 4-EDGE LINE FIT + KIỂM TRA HÌNH HỌC)
+    // & NẮN PHẲNG CHUẨN HOMOGRAPHY + ĐỘ CONG TRANG SÁCH
     // =========================================================================
+    function fitLineLeastSquares(pts, swapXY = false) {
+      // swapXY = false -> y = m*x + c ; swapXY = true -> x = m*y + c
+      if (pts.length < 2) return null;
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const x = swapXY ? pts[i][1] : pts[i][0];
+        const y = swapXY ? pts[i][0] : pts[i][1];
+        sx += x; sy += y; sxx += x * x; sxy += x * y;
+      }
+      const denom = n * sxx - sx * sx;
+      const m = Math.abs(denom) > 1e-6 ? (n * sxy - sx * sy) / denom : 0;
+      const c = (sy - m * sx) / n;
+      // Loại ngoại lai (1 vòng trimmed refit) để viền thẳng không bị kéo lệch bởi ngón tay/bóng
+      const residuals = pts.map((p) => {
+        const x = swapXY ? p[1] : p[0];
+        const y = swapXY ? p[0] : p[1];
+        return { p, err: Math.abs(y - (m * x + c)) };
+      }).sort((a, b) => a.err - b.err);
+      const keep = residuals.slice(0, Math.max(2, Math.ceil(n * 0.65))).map((r) => r.p);
+      let sx2 = 0, sy2 = 0, sxx2 = 0, sxy2 = 0;
+      const n2 = keep.length;
+      for (let i = 0; i < n2; i++) {
+        const x = swapXY ? keep[i][1] : keep[i][0];
+        const y = swapXY ? keep[i][0] : keep[i][1];
+        sx2 += x; sy2 += y; sxx2 += x * x; sxy2 += x * y;
+      }
+      const denom2 = n2 * sxx2 - sx2 * sx2;
+      const m2 = Math.abs(denom2) > 1e-6 ? (n2 * sxy2 - sx2 * sy2) / denom2 : 0;
+      const c2 = (sy2 - m2 * sx2) / n2;
+      return { m: m2, c: c2, swapXY };
+    }
+
+    function intersectHVLines(hLine, vLine) {
+      // hLine: y = mh*x + ch ; vLine: x = mv*y + cv
+      const denom = 1 - vLine.m * hLine.m;
+      if (Math.abs(denom) < 1e-4) return null;
+      const y = (hLine.m * vLine.c + hLine.c) / denom;
+      const x = vLine.m * y + vLine.c;
+      return { x, y };
+    }
+
+    function cornerAngleDeg(prev, curr, next) {
+      const v1x = prev.x - curr.x, v1y = prev.y - curr.y;
+      const v2x = next.x - curr.x, v2y = next.y - curr.y;
+      const dot = v1x * v2x + v1y * v2y;
+      const mag = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
+      if (mag < 1e-6) return 0;
+      const cos = Math.max(-1, Math.min(1, dot / mag));
+      return (Math.acos(cos) * 180) / Math.PI;
+    }
+
     function detectDocumentCorners(img) {
       const origW = img.naturalWidth;
       const origH = img.naturalHeight;
-      const maxDetect = 260;
+      const maxDetect = 300;
       const scale = Math.min(1, maxDetect / Math.max(origW, origH));
-      const dw = Math.max(40, Math.round(origW * scale));
-      const dh = Math.max(40, Math.round(origH * scale));
+      const dw = Math.max(60, Math.round(origW * scale));
+      const dh = Math.max(60, Math.round(origH * scale));
 
       const c = document.createElement("canvas");
       c.width = dw;
@@ -938,111 +1003,130 @@
       ctx.drawImage(img, 0, 0, dw, dh);
       const d = ctx.getImageData(0, 0, dw, dh).data;
 
-      let bgR = 0, bgG = 0, bgB = 0, bgN = 0;
-      const addBg = (x, y) => {
-        const p = (y * dw + x) * 4;
-        bgR += d[p]; bgG += d[p + 1]; bgB += d[p + 2]; bgN++;
-      };
-      for (let x = 0; x < dw; x += 2) {
-        addBg(x, 1); addBg(x, 3);
-        addBg(x, dh - 2); addBg(x, dh - 4);
+      // 1. Grayscale + làm mờ 3x3 để bỏ qua nét chữ mảnh, chỉ giữ cạnh mép giấy dài
+      const rawGray = new Float32Array(dw * dh);
+      for (let i = 0; i < dw * dh; i++) {
+        const p = i * 4;
+        rawGray[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
       }
-      for (let y = 0; y < dh; y += 2) {
-        addBg(1, y); addBg(3, y);
-        addBg(dw - 2, y); addBg(dw - 4, y);
+      const blur = new Float32Array(dw * dh);
+      for (let y = 1; y < dh - 1; y++) {
+        for (let x = 1; x < dw - 1; x++) {
+          const i = y * dw + x;
+          blur[i] = (
+            rawGray[i - dw - 1] + 2 * rawGray[i - dw] + rawGray[i - dw + 1] +
+            2 * rawGray[i - 1]  + 4 * rawGray[i]      + 2 * rawGray[i + 1] +
+            rawGray[i + dw - 1] + 2 * rawGray[i + dw] + rawGray[i + dw + 1]
+          ) / 16;
+        }
       }
-      bgR /= bgN; bgG /= bgN; bgB /= bgN;
-      const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
 
-      const mask = new Uint8Array(dw * dh);
-      for (let y = 0; y < dh; y++) {
-        for (let x = 0; x < dw; x++) {
-          const p = (y * dw + x) * 4;
-          const r = d[p], g = d[p + 1], b = d[p + 2];
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          const colorDiff = Math.hypot(r - bgR, g - bgG, b - bgB);
-          if (lum > Math.min(200, bgLum + 26) || (colorDiff > 44 && lum > 105)) {
-            mask[y * dw + x] = 1;
+      // 2. Tính đạo hàm cạnh ngang (gy) và cạnh dọc (gx) có dấu (giấy sáng hơn nền bên ngoài)
+      const edgeH = new Float32Array(dw * dh);
+      const edgeV = new Float32Array(dw * dh);
+      for (let y = 2; y < dh - 2; y++) {
+        for (let x = 2; x < dw - 2; x++) {
+          const i = y * dw + x;
+          const gx = (blur[i - dw + 1] + 2 * blur[i + 1] + blur[i + dw + 1]) -
+                     (blur[i - dw - 1] + 2 * blur[i - 1] + blur[i + dw - 1]);
+          const gy = (blur[i + dw - 1] + 2 * blur[i + dw] + blur[i + dw + 1]) -
+                     (blur[i - dw - 1] + 2 * blur[i - dw] + blur[i - dw + 1]);
+          edgeV[i] = Math.abs(gx);
+          edgeH[i] = Math.abs(gy);
+        }
+      }
+
+      // 3. Quét từ 4 mép ngoài vào tối đa 32% khung ảnh (không bao giờ cắt vào vùng chữ trung tâm)
+      const maxSearchX = Math.round(dw * 0.32);
+      const maxSearchY = Math.round(dh * 0.32);
+      const minEdge = 32;
+      const strips = 14;
+
+      const topPts = [], botPts = [], leftPts = [], rightPts = [];
+
+      // Cạnh trên & cạnh dưới (quét dọc theo các dải từ 18% -> 82% chiều ngang)
+      for (let s = 0; s < strips; s++) {
+        const x = Math.round(dw * (0.18 + (0.64 * s) / (strips - 1)));
+        let bestTopY = -1, bestTopVal = minEdge;
+        for (let y = 3; y < maxSearchY; y++) {
+          const val = edgeH[y * dw + x];
+          if (val > bestTopVal) { bestTopVal = val; bestTopY = y; }
+        }
+        if (bestTopY !== -1) topPts.push([x, bestTopY]);
+
+        let bestBotY = -1, bestBotVal = minEdge;
+        for (let y = dh - 4; y > dh - maxSearchY; y--) {
+          const val = edgeH[y * dw + x];
+          if (val > bestBotVal) { bestBotVal = val; bestBotY = y; }
+        }
+        if (bestBotY !== -1) botPts.push([x, bestBotY]);
+      }
+
+      // Cạnh trái & cạnh phải (quét ngang theo các dải từ 18% -> 82% chiều dọc)
+      for (let s = 0; s < strips; s++) {
+        const y = Math.round(dh * (0.18 + (0.64 * s) / (strips - 1)));
+        let bestLeftX = -1, bestLeftVal = minEdge;
+        for (let x = 3; x < maxSearchX; x++) {
+          const val = edgeV[y * dw + x];
+          if (val > bestLeftVal) { bestLeftVal = val; bestLeftX = x; }
+        }
+        if (bestLeftX !== -1) leftPts.push([bestLeftX, y]);
+
+        let bestRightX = -1, bestRightVal = minEdge;
+        for (let x = dw - 4; x > dw - maxSearchX; x--) {
+          const val = edgeV[y * dw + x];
+          if (val > bestRightVal) { bestRightVal = val; bestRightX = x; }
+        }
+        if (bestRightX !== -1) rightPts.push([bestRightX, y]);
+      }
+
+      // Nếu thiếu cạnh nào -> mặc định sát mép ảnh cho cạnh đó
+      const topLine = topPts.length >= 5 ? fitLineLeastSquares(topPts, false) : { m: 0, c: 2, swapXY: false };
+      const botLine = botPts.length >= 5 ? fitLineLeastSquares(botPts, false) : { m: 0, c: dh - 3, swapXY: false };
+      const leftLine = leftPts.length >= 5 ? fitLineLeastSquares(leftPts, true) : { m: 0, c: 2, swapXY: true };
+      const rightLine = rightPts.length >= 5 ? fitLineLeastSquares(rightPts, true) : { m: 0, c: dw - 3, swapXY: true };
+
+      const detectedSides =
+        (topPts.length >= 5 ? 1 : 0) + (botPts.length >= 5 ? 1 : 0) +
+        (leftPts.length >= 5 ? 1 : 0) + (rightPts.length >= 5 ? 1 : 0);
+
+      if (detectedSides >= 2 && topLine && botLine && leftLine && rightLine) {
+        const pTL = intersectHVLines(topLine, leftLine);
+        const pTR = intersectHVLines(topLine, rightLine);
+        const pBR = intersectHVLines(botLine, rightLine);
+        const pBL = intersectHVLines(botLine, leftLine);
+
+        if (pTL && pTR && pBR && pBL) {
+          const inv = 1 / scale;
+          const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+          const corners = [
+            { x: clamp(pTL.x * inv, origW), y: clamp(pTL.y * inv, origH) },
+            { x: clamp(pTR.x * inv, origW), y: clamp(pTR.y * inv, origH) },
+            { x: clamp(pBR.x * inv, origW), y: clamp(pBR.y * inv, origH) },
+            { x: clamp(pBL.x * inv, origW), y: clamp(pBL.y * inv, origH) }
+          ];
+
+          // Kiểm tra hình học chặt: diện tích >= 36% và cả 4 góc nằm trong 65°..115°
+          const area = Math.abs(
+            (corners[0].x * corners[1].y - corners[1].x * corners[0].y) +
+            (corners[1].x * corners[2].y - corners[2].x * corners[1].y) +
+            (corners[2].x * corners[3].y - corners[3].x * corners[2].y) +
+            (corners[3].x * corners[0].y - corners[0].x * corners[3].y)
+          ) / 2;
+          const anglesOk = [0, 1, 2, 3].every((i) => {
+            const ang = cornerAngleDeg(corners[(i + 3) % 4], corners[i], corners[(i + 1) % 4]);
+            return ang >= 65 && ang <= 115;
+          });
+
+          if (area >= origW * origH * 0.36 && area <= origW * origH * 0.99 && anglesOk) {
+            return { found: true, corners };
           }
         }
       }
 
-      const clean = removeSaltAndPepper(mask, dw, dh);
-      const visited = new Uint8Array(dw * dh);
-      let bestPts = [];
-      const cx0 = Math.floor(dw / 2);
-      const cy0 = Math.floor(dh / 2);
-
-      const bfs = (sx, sy) => {
-        const q = [sy * dw + sx];
-        visited[q[0]] = 1;
-        const pts = [];
-        let head = 0;
-        let touchesCenter = false;
-        while (head < q.length) {
-          const idx = q[head++];
-          const x = idx % dw;
-          const y = (idx - x) / dw;
-          pts.push([x, y]);
-          if (Math.abs(x - cx0) < dw * 0.18 && Math.abs(y - cy0) < dh * 0.18) touchesCenter = true;
-          if (x > 0 && clean[idx - 1] && !visited[idx - 1]) { visited[idx - 1] = 1; q.push(idx - 1); }
-          if (x < dw - 1 && clean[idx + 1] && !visited[idx + 1]) { visited[idx + 1] = 1; q.push(idx + 1); }
-          if (y > 0 && clean[idx - dw] && !visited[idx - dw]) { visited[idx - dw] = 1; q.push(idx - dw); }
-          if (y < dh - 1 && clean[idx + dw] && !visited[idx + dw]) { visited[idx + dw] = 1; q.push(idx + dw); }
-        }
-        return { pts, touchesCenter };
-      };
-
-      for (let y = 4; y < dh - 4; y += 2) {
-        for (let x = 4; x < dw - 4; x += 2) {
-          const idx = y * dw + x;
-          if (clean[idx] && !visited[idx]) {
-            const comp = bfs(x, y);
-            const score = comp.pts.length * (comp.touchesCenter ? 1.8 : 0.6);
-            const bestScore = bestPts.score || 0;
-            if (score > bestScore && comp.pts.length > dw * dh * 0.08) {
-              bestPts = comp.pts;
-              bestPts.score = score;
-            }
-          }
-        }
-      }
-
-      if (bestPts.length > dw * dh * 0.1 && bestPts.length < dw * dh * 0.96) {
-        let tl = bestPts[0], tr = bestPts[0], br = bestPts[0], bl = bestPts[0];
-        let minSum = Infinity, maxSum = -Infinity, minDiff = Infinity, maxDiff = -Infinity;
-        for (let i = 0; i < bestPts.length; i++) {
-          const [x, y] = bestPts[i];
-          const sum = x + y;
-          const diff = x - y;
-          if (sum < minSum) { minSum = sum; tl = bestPts[i]; }
-          if (sum > maxSum) { maxSum = sum; br = bestPts[i]; }
-          if (diff > maxDiff) { maxDiff = diff; tr = bestPts[i]; }
-          if (diff < minDiff) { minDiff = diff; bl = bestPts[i]; }
-        }
-
-        const inv = 1 / scale;
-        const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
-        const corners = [
-          { x: clamp(tl[0] * inv, origW), y: clamp(tl[1] * inv, origH) },
-          { x: clamp(tr[0] * inv, origW), y: clamp(tr[1] * inv, origH) },
-          { x: clamp(br[0] * inv, origW), y: clamp(br[1] * inv, origH) },
-          { x: clamp(bl[0] * inv, origW), y: clamp(bl[1] * inv, origH) }
-        ];
-
-        const area = Math.abs(
-          (corners[0].x * corners[1].y - corners[1].x * corners[0].y) +
-          (corners[1].x * corners[2].y - corners[2].x * corners[1].y) +
-          (corners[2].x * corners[3].y - corners[3].x * corners[2].y) +
-          (corners[3].x * corners[0].y - corners[0].x * corners[3].y)
-        ) / 2;
-        if (area > origW * origH * 0.14) {
-          return { found: true, corners };
-        }
-      }
-
-      const px = Math.round(origW * 0.05);
-      const py = Math.round(origH * 0.05);
+      // Fallback an toàn sát mép giấy (không bao giờ cắt hỏng chữ!)
+      const px = Math.round(origW * 0.03);
+      const py = Math.round(origH * 0.03);
       return {
         found: false,
         corners: [
@@ -1052,6 +1136,42 @@
           { x: px, y: origH - py }
         ]
       };
+    }
+
+    function solveLinearSystem(A, b) {
+      const n = b.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+          if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        }
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+        const pivot = M[i][i];
+        if (Math.abs(pivot) < 1e-12) continue;
+        for (let j = i; j <= n; j++) M[i][j] /= pivot;
+        for (let k = 0; k < n; k++) {
+          if (k === i) continue;
+          const factor = M[k][i];
+          for (let j = i; j <= n; j++) M[k][j] -= factor * M[i][j];
+        }
+      }
+      return M.map((row) => row[n]);
+    }
+
+    function computeHomography(srcPts, dstPts) {
+      const A = [];
+      const b = [];
+      for (let i = 0; i < 4; i++) {
+        const [sx, sy] = srcPts[i];
+        const [dx, dy] = dstPts[i];
+        A.push([dx, dy, 1, 0, 0, 0, -dx * sx, -dy * sx]);
+        b.push(sx);
+        A.push([0, 0, 0, dx, dy, 1, -dx * sy, -dy * sy]);
+        b.push(sy);
+      }
+      const h = solveLinearSystem(A, b);
+      return [...h, 1];
     }
 
     function getMidCurvesFromCorners(corners) {
@@ -1069,10 +1189,11 @@
     }
 
     function dewarpBookPageToDataUrl(img, corners, midCurves, jpegQuality) {
-      // corners: [TL, TR, BR, BL], midCurves: [TopMid, BotMid]
+      // KẾT HỢP: Projective Homography chuẩn (phẳng 100% khi nghiêng góc chụp)
+      // + Độ lệch cong parabol từ 2 chốt vàng (chỉ tác động khi người dùng kéo uốn cong)
       const dist = (p1, p2) => Math.hypot(p2.x - p1.x, p2.y - p1.y);
-      const topW = dist(corners[0], midCurves[0]) + dist(midCurves[0], corners[1]);
-      const botW = dist(corners[3], midCurves[1]) + dist(midCurves[1], corners[2]);
+      const topW = dist(corners[0], corners[1]);
+      const botW = dist(corners[3], corners[2]);
       const leftH = dist(corners[0], corners[3]);
       const rightH = dist(corners[1], corners[2]);
 
@@ -1099,38 +1220,44 @@
       const dstData = dstCtx.createImageData(dstW, dstH);
       const dArr = dstData.data;
 
-      const cTop = bezierControlFromMidpoint(corners[0], midCurves[0], corners[1]);
-      const cBot = bezierControlFromMidpoint(corners[3], midCurves[1], corners[2]);
+      // 1. Ma trận Homography chính xác từ 4 góc
+      const H = computeHomography(
+        corners.map((c) => [c.x, c.y]),
+        [[0, 0], [dstW - 1, 0], [dstW - 1, dstH - 1], [0, dstH - 1]]
+      );
 
-      // Tính trước đường cong cạnh trên & cạnh dưới cho mọi cột x -> chạy siêu nhanh
-      const topX = new Float32Array(dstW);
-      const topY = new Float32Array(dstW);
-      const botX = new Float32Array(dstW);
-      const botY = new Float32Array(dstW);
+      // 2. Độ lệch cong thực tế của 2 chốt vàng so với đường thẳng nối 2 góc
+      const straightMidTop = { x: (corners[0].x + corners[1].x) / 2, y: (corners[0].y + corners[1].y) / 2 };
+      const straightMidBot = { x: (corners[3].x + corners[2].x) / 2, y: (corners[3].y + corners[2].y) / 2 };
+      const dTopX = midCurves[0].x - straightMidTop.x;
+      const dTopY = midCurves[0].y - straightMidTop.y;
+      const dBotX = midCurves[1].x - straightMidBot.x;
+      const dBotY = midCurves[1].y - straightMidBot.y;
+      const hasCurve = Math.hypot(dTopX, dTopY) > 1.5 || Math.hypot(dBotX, dBotY) > 1.5;
+
       const invW = dstW > 1 ? 1 / (dstW - 1) : 0;
-
-      for (let x = 0; x < dstW; x++) {
-        const u = x * invW;
-        const om = 1 - u;
-        const a = om * om;
-        const b = 2 * om * u;
-        const c = u * u;
-        topX[x] = a * corners[0].x + b * cTop.x + c * corners[1].x;
-        topY[x] = a * corners[0].y + b * cTop.y + c * corners[1].y;
-        botX[x] = a * corners[3].x + b * cBot.x + c * corners[2].x;
-        botY[x] = a * corners[3].y + b * cBot.y + c * corners[2].y;
-      }
-
       const invH = dstH > 1 ? 1 / (dstH - 1) : 0;
+
       for (let y = 0; y < dstH; y++) {
         const v = y * invH;
         const omv = 1 - v;
         const rowOff = y * dstW;
-        for (let x = 0; x < dstW; x++) {
-          const sx = omv * topX[x] + v * botX[x];
-          const sy = omv * topY[x] + v * botY[x];
-          const di = (rowOff + x) * 4;
+        const curveDX = hasCurve ? (omv * dTopX + v * dBotX) : 0;
+        const curveDY = hasCurve ? (omv * dTopY + v * dBotY) : 0;
 
+        for (let x = 0; x < dstW; x++) {
+          const denom = H[6] * x + H[7] * y + H[8];
+          let sx = (H[0] * x + H[1] * y + H[2]) / denom;
+          let sy = (H[3] * x + H[4] * y + H[5]) / denom;
+
+          if (hasCurve) {
+            const u = x * invW;
+            const arch = 4 * u * (1 - u); // Đỉnh parabol = 1 tại giữa cạnh, = 0 tại 2 góc
+            sx += arch * curveDX;
+            sy += arch * curveDY;
+          }
+
+          const di = (rowOff + x) * 4;
           if (sx >= 0 && sx < sw - 1 && sy >= 0 && sy < sh - 1) {
             const x0 = Math.floor(sx);
             const y0 = Math.floor(sy);
@@ -1161,18 +1288,25 @@
     }
 
     // =========================================================================
-    // TÁCH ĐÔI ẢNH SÁCH (TRANG TRÁI + TRANG PHẢI)
+    // TÁCH ĐÔI ẢNH SÁCH (HỖ TRỢ CẢ TRÁI|PHẢI VÀ TRÊN/DƯỚI TỰ XOAY THẲNG)
     // =========================================================================
+    function getEffectiveSplitAxis(w, h) {
+      if (settings.splitAxis === "horizontal" || settings.splitAxis === "vertical") {
+        return settings.splitAxis;
+      }
+      // Tự động: điện thoại cầm dọc (h > w) -> tách Trên/Dưới; cầm ngang (w >= h) -> tách Trái|Phải
+      return h > w ? "horizontal" : "vertical";
+    }
+
     function splitSpreadImageToTwoDataUrls(sourceImgOrVideo, spineRatio = 0.5) {
       const w = sourceImgOrVideo.videoWidth || sourceImgOrVideo.naturalWidth;
       const h = sourceImgOrVideo.videoHeight || sourceImgOrVideo.naturalHeight;
       const preset = QUALITY_PRESETS[settings.quality];
+      const axis = getEffectiveSplitAxis(w, h);
 
-      // Nếu chụp dọc trên điện thoại nhưng trang sách mở ngang -> tự chia theo chiều dài lớn hơn
-      const horizontalSplit = w >= h;
-      const makeHalf = (sx, sy, sw, sh) => {
-        let dw = sw;
-        let dh = sh;
+      const extractHalf = (sx, sy, sw, sh, rotate90CW = false) => {
+        let dw = rotate90CW ? sh : sw;
+        let dh = rotate90CW ? sw : sh;
         const maxSide = Math.max(dw, dh);
         if (maxSide > preset.maxDim) {
           const ratio = preset.maxDim / maxSide;
@@ -1185,29 +1319,53 @@
         const ctx = c.getContext("2d");
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(sourceImgOrVideo, sx, sy, sw, sh, 0, 0, dw, dh);
+        if (rotate90CW) {
+          ctx.translate(dw / 2, dh / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(sourceImgOrVideo, sx, sy, sw, sh, -dh / 2, -dw / 2, dh, dw);
+        } else {
+          ctx.drawImage(sourceImgOrVideo, sx, sy, sw, sh, 0, 0, dw, dh);
+        }
         return c.toDataURL("image/jpeg", Math.max(0.84, preset.jpeg));
       };
 
-      if (horizontalSplit) {
-        const splitX = Math.round(w * spineRatio);
+      if (axis === "horizontal") {
+        // Cầm điện thoại dọc chụp sách đặt ngang: tách nửa trên & nửa dưới, tự xoay 90° cho thẳng đứng!
+        const splitY = Math.round(h * spineRatio);
         return [
-          makeHalf(0, 0, splitX, h),
-          makeHalf(splitX, 0, w - splitX, h)
+          extractHalf(0, 0, w, splitY, true),
+          extractHalf(0, splitY, w, h - splitY, true)
         ];
       } else {
-        // Trường hợp người dùng giữ điện thoại dọc để chụp 2 trang nằm ngang -> tách trái/phải theo tỷ lệ spineRatio
+        // Cầm điện thoại ngang (hoặc ảnh ngang): tách nửa trái & nửa phải
         const splitX = Math.round(w * spineRatio);
         return [
-          makeHalf(0, 0, splitX, h),
-          makeHalf(splitX, 0, w - splitX, h)
+          extractHalf(0, 0, splitX, h, false),
+          extractHalf(splitX, 0, w - splitX, h, false)
         ];
       }
     }
 
     // =========================================================================
-    // CAMERA TRỰC TIẾP CHỤP LIÊN TỤC (SÁCH ĐÔI & TRANG ĐƠN)
+    // CAMERA TRỰC TIẾP CHỤP LIÊN TỤC (KHUNG KHỚP 100% VỚI ẢNH CHỤP)
     // =========================================================================
+    function syncCameraFrameBoxSize() {
+      if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) return;
+      const vpW = cameraViewport.clientWidth;
+      const vpH = cameraViewport.clientHeight;
+      if (!vpW || !vpH) return;
+      const vRatio = cameraVideo.videoWidth / cameraVideo.videoHeight;
+      let boxW = vpW;
+      let boxH = vpW / vRatio;
+      if (boxH > vpH) {
+        boxH = vpH;
+        boxW = vpH * vRatio;
+      }
+      cameraFrameBox.style.width = `${Math.round(boxW)}px`;
+      cameraFrameBox.style.height = `${Math.round(boxH)}px`;
+      updateCameraModeUI();
+    }
+
     function updateCameraModeUI() {
       const isBook = settings.captureMode === "book_spread";
       camModeBookBtn.className = isBook
@@ -1219,8 +1377,34 @@
 
       bookSpineOverlay.classList.toggle("hidden", !isBook);
       spineSliderWrap.classList.toggle("hidden", !isBook);
-      bookSpineLine.style.left = `${Math.round(settings.spineRatio * 100)}%`;
-      spineRatioInput.value = Math.round(settings.spineRatio * 100);
+
+      const vw = cameraVideo.videoWidth || window.innerWidth;
+      const vh = cameraVideo.videoHeight || window.innerHeight;
+      const axis = getEffectiveSplitAxis(vw, vh);
+      const pct = Math.round(settings.spineRatio * 100);
+      spineRatioInput.value = pct;
+
+      if (axis === "horizontal") {
+        toggleSplitAxisBtn.textContent = "Trên / Dưới";
+        bookSpineLine.className = "absolute left-0 right-0 h-0.5 border-t-2 border-dashed border-amber-400/95";
+        bookSpineLine.style.left = "0";
+        bookSpineLine.style.top = `${pct}%`;
+        bookSpineTag.className = "absolute left-3 -translate-y-1/2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold whitespace-nowrap shadow";
+        bookHalfLabel1.className = "absolute top-4 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
+        bookHalfLabel1.textContent = "Trang 1 (Trên)";
+        bookHalfLabel2.className = "absolute bottom-14 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
+        bookHalfLabel2.textContent = "Trang 2 (Dưới)";
+      } else {
+        toggleSplitAxisBtn.textContent = "Trái | Phải";
+        bookSpineLine.className = "absolute top-0 bottom-0 w-0.5 border-l-2 border-dashed border-amber-400/95";
+        bookSpineLine.style.top = "0";
+        bookSpineLine.style.left = `${pct}%`;
+        bookSpineTag.className = "absolute top-3 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold whitespace-nowrap shadow";
+        bookHalfLabel1.className = "absolute left-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
+        bookHalfLabel1.textContent = "Trang trái";
+        bookHalfLabel2.className = "absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
+        bookHalfLabel2.textContent = "Trang phải";
+      }
     }
 
     function updateCameraBadgeUI(lastThumbUrl) {
@@ -1936,10 +2120,19 @@
       updateCameraModeUI();
       renderUI();
     });
+    cameraVideo.addEventListener("loadedmetadata", syncCameraFrameBoxSize);
+    toggleSplitAxisBtn.addEventListener("click", () => {
+      const vw = cameraVideo.videoWidth || window.innerWidth;
+      const vh = cameraVideo.videoHeight || window.innerHeight;
+      const curr = getEffectiveSplitAxis(vw, vh);
+      settings.splitAxis = curr === "horizontal" ? "vertical" : "horizontal";
+      saveSettings();
+      updateCameraModeUI();
+    });
     spineRatioInput.addEventListener("input", () => {
       settings.spineRatio = Number(spineRatioInput.value) / 100;
-      bookSpineLine.style.left = `${spineRatioInput.value}%`;
       saveSettings();
+      updateCameraModeUI();
     });
 
     captureBtn.addEventListener("click", openContinuousCamera);
@@ -2229,6 +2422,7 @@
 
     window.addEventListener("resize", () => {
       if (!editModal.classList.contains("hidden")) drawEditCanvas();
+      if (!cameraModal.classList.contains("hidden")) syncCameraFrameBoxSize();
     });
 
     // =========================================================================
