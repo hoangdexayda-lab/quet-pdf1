@@ -149,9 +149,12 @@
     </section>
 
     <!-- Pages Toolbar -->
-    <div id="pagesToolbar" class="hidden flex items-center justify-between px-1">
-      <p class="text-xs text-slate-400">Chạm ảnh để cắt góc &amp; nắn phẳng → lọc chữ</p>
-      <button id="clearAllBtn" type="button" class="text-xs font-medium text-rose-400 hover:text-rose-300 transition">Xóa tất cả</button>
+    <div id="pagesToolbar" class="hidden flex items-center justify-between gap-2 px-1">
+      <p class="text-xs text-slate-400 truncate">Chạm ảnh để cắt góc → lọc chữ</p>
+      <div class="flex items-center gap-3 shrink-0">
+        <button id="flipAll180Btn" type="button" class="text-xs font-medium text-amber-400 hover:text-amber-300 transition">Lật 180° tất cả</button>
+        <button id="clearAllBtn" type="button" class="text-xs font-medium text-rose-400 hover:text-rose-300 transition">Xóa tất cả</button>
+      </div>
     </div>
 
     <!-- Pages Grid -->
@@ -335,14 +338,17 @@
           <button type="button" data-edit-filter="doc" class="edit-filter-btn py-2 px-3 rounded-xl text-xs font-semibold border transition">Tài liệu (Sách)</button>
           <button type="button" data-edit-filter="bw" class="edit-filter-btn py-2 px-3 rounded-xl text-xs font-semibold border transition">Trắng đen</button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="rotateLeftBtn" type="button" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 flex items-center justify-center gap-1.5 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-            Xoay trái 90°
+        <div class="grid grid-cols-3 gap-2">
+          <button id="rotateLeftBtn" type="button" class="py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 flex items-center justify-center gap-1 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+            Trái 90°
           </button>
-          <button id="rotateRightBtn" type="button" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 flex items-center justify-center gap-1.5 transition">
-            Xoay phải 90°
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
+          <button id="rotate180Btn" type="button" class="py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold border border-amber-500/35 flex items-center justify-center gap-1 transition">
+            Lật 180°
+          </button>
+          <button id="rotateRightBtn" type="button" class="py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 flex items-center justify-center gap-1 transition">
+            Phải 90°
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
           </button>
         </div>
       </div>
@@ -453,7 +459,7 @@
       defaultFilter: "doc",
       captureMode: "book_spread", // "book_spread" | "single"
       splitAxis: "auto",          // "auto" | "horizontal" (Trên/Dưới) | "vertical" (Trái|Phải)
-      spreadRotation: -90,        // -90 (chuẩn lật sách ngang), 90, 0, 180
+      spreadRotation: 90,         // +90 (đầu trang hướng trái), -90 (đầu trang hướng phải), 0, 180
       singleRotation: 0,          // 0, 90, 180, -90 (dùng khi chụp ngang bị ngược)
       spineRatio: 0.5,
       autoCropOnCapture: true,
@@ -508,6 +514,7 @@
     const footerConfigText = document.getElementById("footerConfigText");
     const exportPdfBtn = document.getElementById("exportPdfBtn");
     const exportBtnLabel = document.getElementById("exportBtnLabel");
+    const flipAll180Btn = document.getElementById("flipAll180Btn");
     const clearAllBtn = document.getElementById("clearAllBtn");
     const storageBadge = document.getElementById("storageBadge");
 
@@ -560,6 +567,7 @@
     const closeEditBtn = document.getElementById("closeEditBtn");
     const saveEditBtn = document.getElementById("saveEditBtn");
     const rotateLeftBtn = document.getElementById("rotateLeftBtn");
+    const rotate180Btn = document.getElementById("rotate180Btn");
     const rotateRightBtn = document.getElementById("rotateRightBtn");
     const autoCropBtn = document.getElementById("autoCropBtn");
     const resetCropBtn = document.getElementById("resetCropBtn");
@@ -644,13 +652,13 @@
     // =========================================================================
     function saveSettings() {
       try {
-        localStorage.setItem("quet_pdf_settings_v3", JSON.stringify(settings));
+        localStorage.setItem("quet_pdf_settings_v4", JSON.stringify(settings));
       } catch (e) { /* bỏ qua nếu bị chặn */ }
     }
 
     function loadSettings() {
       try {
-        const raw = localStorage.getItem("quet_pdf_settings_v3") || localStorage.getItem("quet_pdf_settings_v2");
+        const raw = localStorage.getItem("quet_pdf_settings_v4");
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.pageSize && PAGE_SIZE_LABELS[parsed.pageSize]) settings.pageSize = parsed.pageSize;
@@ -1478,26 +1486,33 @@
       const pct = Math.round(settings.spineRatio * 100);
       spineRatioInput.value = pct;
 
+      const dirHint = (deg) => {
+        if (deg === 90) return "← Đầu chữ";
+        if (deg === -90) return "Đầu chữ →";
+        if (deg === 180) return "↓ Đầu chữ";
+        return "↑ Đầu chữ";
+      };
+
       if (axis === "horizontal") {
         splitAxisLabel.textContent = "Xoay gáy: Trên / Dưới";
         bookSpineLine.className = "absolute left-0 right-0 h-0.5 border-t-2 border-dashed border-amber-400/95";
         bookSpineLine.style.left = "0";
         bookSpineLine.style.top = `${pct}%`;
         bookSpineTag.className = "absolute left-3 -translate-y-1/2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold whitespace-nowrap shadow";
-        bookHalfLabel1.className = "absolute top-4 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
-        bookHalfLabel1.textContent = "Trang 1 (Trên)";
-        bookHalfLabel2.className = "absolute bottom-4 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
-        bookHalfLabel2.textContent = "Trang 2 (Dưới)";
+        bookHalfLabel1.className = "absolute top-4 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-md bg-black/65 text-[11px] font-medium text-white/95 whitespace-nowrap";
+        bookHalfLabel1.textContent = `Trang 1 · ${dirHint(settings.spreadRotation)}`;
+        bookHalfLabel2.className = "absolute bottom-4 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-md bg-black/65 text-[11px] font-medium text-white/95 whitespace-nowrap";
+        bookHalfLabel2.textContent = `Trang 2 · ${dirHint(settings.spreadRotation)}`;
       } else {
         splitAxisLabel.textContent = "Xoay gáy: Trái | Phải";
         bookSpineLine.className = "absolute top-0 bottom-0 w-0.5 border-l-2 border-dashed border-amber-400/95";
         bookSpineLine.style.top = "0";
         bookSpineLine.style.left = `${pct}%`;
         bookSpineTag.className = "absolute top-3 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold whitespace-nowrap shadow";
-        bookHalfLabel1.className = "absolute left-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
-        bookHalfLabel1.textContent = "Trang trái";
-        bookHalfLabel2.className = "absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/60 text-[11px] font-medium text-white/90";
-        bookHalfLabel2.textContent = "Trang phải";
+        bookHalfLabel1.className = "absolute left-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/65 text-[11px] font-medium text-white/95 whitespace-nowrap";
+        bookHalfLabel1.textContent = `Trái · ${dirHint(settings.singleRotation)}`;
+        bookHalfLabel2.className = "absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-black/65 text-[11px] font-medium text-white/95 whitespace-nowrap";
+        bookHalfLabel2.textContent = `Phải · ${dirHint(settings.singleRotation)}`;
       }
     }
 
@@ -2389,6 +2404,11 @@
       editFilterDirty = true;
       drawEditCanvas();
     });
+    rotate180Btn.addEventListener("click", () => {
+      editTempRotation += 180;
+      editFilterDirty = true;
+      drawEditCanvas();
+    });
     rotateRightBtn.addEventListener("click", () => {
       editTempRotation += 90;
       editFilterDirty = true;
@@ -2536,6 +2556,25 @@
         saveSettings();
         renderUI();
       });
+    });
+
+    // Batch Flip 180° for all pages
+    flipAll180Btn.addEventListener("click", async () => {
+      if (pages.length === 0) return;
+      for (let i = 0; i < pages.length; i++) {
+        setProgress(true, `Đang lật ngược trang ${i + 1}/${pages.length}...`, ((i + 0.5) / pages.length) * 100);
+        await new Promise((r) => setTimeout(r, 10));
+        pages[i].rotation = (pages[i].rotation || 0) + 180;
+        const processed = await renderProcessedPage(pages[i].rawDataUrl, pages[i].filter, pages[i].rotation);
+        pages[i].previewDataUrl = processed.previewDataUrl;
+        pages[i].width = processed.width;
+        pages[i].height = processed.height;
+        pages[i].sizeBytes = processed.sizeBytes;
+      }
+      setProgress(false);
+      persistAllPagesToDB();
+      renderUI();
+      showToast(`Đã lật thẳng 180° toàn bộ ${pages.length} trang!`);
     });
 
     // Clear Confirm Modal
